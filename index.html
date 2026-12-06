@@ -65,7 +65,7 @@ form input,form select,form textarea{font:inherit;padding:11px 14px;border-radiu
 .two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
 @media(max-width:720px){.two{grid-template-columns:1fr}.hero{padding:40px 0 52px}}
 footer{margin-top:56px;background:var(--surface);border-top:1px solid var(--line);padding:26px 0;color:var(--muted);font-size:.92rem}
-.note{font-size:.85rem;color:var(--muted);margin-top:14px}
+.arow{display:flex;justify-content:space-between;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:10px 0;flex-wrap:wrap}.arow small{color:var(--muted)}.note{font-size:.85rem;color:var(--muted);margin-top:14px}
 </style>
 </head>
 <body>
@@ -76,20 +76,13 @@ footer{margin-top:56px;background:var(--surface);border-top:1px solid var(--line
 <main id="app"></main>
 <footer><div class="wrap">© 2026 Nafasi Work Platform · Kenya · <a href="#contact">Contact us</a></div></footer>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
-var JOBS=[
-{t:"Customer Support Agent",c:"Savannah Digital",m:"Remote",w:"Kenya",l:"Nairobi (Remote)",cat:"Customer Service",d:"2026-12-30",x:"Handle customer chats and emails for a growing fintech. Good English and 1 year support experience required."},
-{t:"Accountant",c:"Rift Valley Foods Ltd",m:"Onsite",w:"Kenya",l:"Eldoret",cat:"Finance",d:"2026-12-22",x:"Prepare monthly accounts, reconciliations and tax filings. CPA (K) Part III minimum."},
-{t:"Sales & Marketing Executive",c:"Kenya Agri Hub",m:"Hybrid",w:"Kenya",l:"Nakuru",cat:"Sales",d:"2027-01-10",x:"Three days in office, two days field or remote. Drive B2B sales across the Rift Valley."},
-{t:"Graduate Trainee – ICT",c:"Mwangaza Telecom",m:"Onsite",w:"Kenya",l:"Nairobi",cat:"Graduate",d:"2027-01-15",x:"12-month graduate programme in network operations. Degree in IT or related field, 2024–2026 graduates."},
-{t:"Content Writer",c:"Jenga Media",m:"Remote",w:"Kenya",l:"Anywhere in Kenya",cat:"Writing",d:"2027-01-05",x:"Write SEO articles for East African clients. Portfolio required."},
-{t:"Registered Nurse",c:"Lakeview Hospital",m:"Onsite",w:"Kenya",l:"Kisumu",cat:"Health",d:"2026-12-28",x:"Valid NCK licence and 2 years' experience. Shift work."},
-{t:"Project Coordinator",c:"Bridge Africa NGO",m:"Hybrid",w:"Kenya",l:"Nairobi",cat:"NGO",d:"2027-01-12",x:"Coordinate community programmes, reporting and donor communication."},
-{t:"Full-Stack Developer",c:"CloudNorth Inc.",m:"Remote",w:"Intl",l:"Worldwide · Canada-based company",cat:"Technology",d:"2027-01-20",x:"React and Node.js. Open to candidates in Kenya. Overlap with EST mornings."},
-{t:"Virtual Assistant",c:"Orbit Admin Services",m:"Remote",w:"Intl",l:"Worldwide · UK-based company",cat:"Administration",d:"2027-01-08",x:"Calendar, inbox and travel management for UK executives."},
-{t:"UX/UI Designer",c:"Pixelwave Studio",m:"Remote",w:"Intl",l:"Worldwide · Germany-based company",cat:"Design",d:"2027-01-25",x:"Design web and mobile products in Figma. English fluency required."},
-{t:"Data Analyst",c:"Meridian Health Analytics",m:"Remote",w:"Intl",l:"Worldwide · USA-based company",cat:"Technology",d:"2027-02-01",x:"SQL, Python and dashboards. Healthcare data experience a plus."}
-];
+// ===== STEP 1: PASTE YOUR SUPABASE DETAILS HERE =====
+var SUPABASE_URL="https://muduahxulomtjjsuhbob.supabase.co/rest/v1/";
+var SUPABASE_KEY="sb_publishable_wko_y8wuKBVNs2ct0tRr3w_cmMc2dwq";
+// =====================================================
+var JOBS=[];
 var PAGES=[["home","Home"],["remote","Remote"],["onsite","Onsite"],["hybrid","Hybrid"],["about","About Us"],["contact","Contact Us"]];
 var st={q:"",scope:"All",cat:"All"};
 var app=document.getElementById("app");
@@ -99,10 +92,10 @@ function fmt(d){return new Date(d+"T00:00:00").toLocaleDateString("en-GB",{day:"
 
 function card(j,i){
   var tag=j.w==="Intl"?'<span class="tag t-Intl">International</span>':'<span class="tag t-Kenya" style="background:var(--tag-r)">Kenya</span>';
-  var sub="mailto:nationdavid12@gmail.com?subject="+encodeURIComponent("Application: "+j.t+" – "+j.c);
+  var sub=j.au?j.au:"mailto:"+(j.ae||"nationdavid12@gmail.com")+"?subject="+encodeURIComponent("Application: "+j.t+" - "+j.c);
   return '<article class="job" id="j'+i+'"><div class="tags"><span class="tag t-'+j.m+'">'+j.m+'</span>'+tag+'</div>'+
   '<h3>'+esc(j.t)+'</h3><div class="co">'+esc(j.c)+'</div>'+
-  '<div class="meta">📍 '+esc(j.l)+' · '+esc(j.cat)+'<br>⏳ Deadline: '+fmt(j.d)+'</div>'+
+  '<div class="meta">📍 '+esc(j.l)+' · '+esc(j.cat)+'<br>⏳ Deadline: '+(j.d?fmt(j.d):"Open until filled")+'</div>'+
   '<div class="det">'+esc(j.x)+'</div>'+
   '<div class="act"><button class="lnk" data-t="'+i+'">View details</button><a class="btn g" href="'+sub+'">Apply</a></div></article>';
 }
@@ -136,9 +129,10 @@ function count(m){return JOBS.filter(function(j){return j.m===m}).length}
 
 function render(){
   var p=(location.hash||"#home").slice(1);
-  if(!PAGES.some(function(x){return x[0]===p}))p="home";
+  if(!PAGES.some(function(x){return x[0]===p})&&p!=="admin")p="home";
   document.getElementById("nav").innerHTML=PAGES.map(function(x){return '<a href="#'+x[0]+'" class="'+(x[0]===p?'on':'')+'">'+x[1]+'</a>'}).join("");
-  document.title=(p==="home"?"":PAGES.filter(function(x){return x[0]===p})[0][1]+" – ")+"Nafasi Work Platform";
+  document.title=(p==="home"?"":(p==="admin"?"Admin":PAGES.filter(function(x){return x[0]===p})[0][1])+" – ")+"Nafasi Work Platform";
+  if(p==="admin"){renderAdmin();return}
   var h="";
   if(p==="home"){
     h='<section class="hero"><div class="wrap"><h1>Find your next opportunity with Nafasi.</h1><p>Onsite, hybrid and remote jobs in Kenya, plus remote jobs from companies around the world.</p>'+
@@ -149,7 +143,7 @@ function render(){
     '<a class="cat" href="#hybrid"><span class="ic">🔀</span><b>Hybrid jobs</b><small>'+count("Hybrid")+' open · Kenya</small></a></div>'+
     '<h2>Latest vacancies</h2><p class="sub">Freshly added roles across Kenya and abroad.</p><div class="grid" id="latest">'+
     JOBS.slice(0,6).map(function(j,i){return card(j,i)}).join("")+'</div>'+
-    '<p class="note">Listings shown are sample entries. Replace them with real vacancies in the JOBS list inside the page code.</p></div>';
+    '</div>';
   }else if(INFO[p]){
     h='<div class="wrap"><h2>'+INFO[p][0]+'</h2><p class="sub">'+INFO[p][1]+'</p>'+list(p)+'</div>';
   }else if(p==="about"){
@@ -163,16 +157,67 @@ function render(){
     '<p>📧 Email: <a href="mailto:nationdavid12@gmail.com">nationdavid12@gmail.com</a></p><p>📞 Call: <a href="tel:+254110544110">0110544110</a></p><p>💬 <a href="https://wa.me/254110544110">Chat on WhatsApp</a></p><p>📍 Location: Kenya</p>'+
     '<h3>OUR COMMITMENT</h3><p>We welcome feedback, vacancy updates and suggestions that can help us improve Nafasi Work Platform.</p><p><b>Thank you for choosing NAFASI WORK Platform!</b></p></div>'+
     '<div class="card"><h3>SEND US A MESSAGE</h3><form id="cf"><input id="cn" placeholder="Your name" required><input id="ce" type="email" placeholder="Your email" required>'+
-    '<select id="cs"><option>Question</option><option>Suggestion</option><option>Vacancy update</option></select><textarea id="cm" rows="5" placeholder="Your message" required></textarea><button class="btn g" type="submit">Send message</button></form><p class="note">This opens your email app with the message ready to send.</p></div></div></div>';
+    '<select id="cs"><option>Question</option><option>Suggestion</option><option>Vacancy update</option></select><textarea id="cm" rows="5" placeholder="Your message" required></textarea><button class="btn g" type="submit">Send message</button></form><p class="note" id="cnote" role="status"></p></div></div></div>';
   }
   app.innerHTML=h;
   if(INFO[p])results(p);
   if(p==="home"){document.getElementById("hgo").onclick=function(){st.q=document.getElementById("hq").value;st.scope="All";st.cat="All";location.hash="#remote"}}
   var cf=document.getElementById("cf");
-  if(cf)cf.onsubmit=function(e){e.preventDefault();var b="Name: "+cn.value+"\nEmail: "+ce.value+"\n\n"+cm.value;location.href="mailto:nationdavid12@gmail.com?subject="+encodeURIComponent("Nafasi – "+cs.value)+"&body="+encodeURIComponent(b)};
+  if(cf)cf.onsubmit=async function(e){e.preventDefault();var note=document.getElementById("cnote"),btn=cf.querySelector("button");
+    if(!sb){location.href="mailto:nationdavid12@gmail.com?subject="+encodeURIComponent("Nafasi - "+val("cs"))+"&body="+encodeURIComponent(val("cm"));return}
+    btn.disabled=true;var r=await sb.from("messages").insert({name:val("cn"),email:val("ce"),subject:val("cs"),message:val("cm")});
+    note.textContent=r.error?"Sorry, we could not send your message. Please email us directly.":"Thank you! Your message has been sent.";if(!r.error)cf.reset();btn.disabled=false};
   window.scrollTo(0,0);
 }
 
+
+var sb=null,editId=null;
+function initSb(){try{if(window.supabase&&SUPABASE_URL.indexOf("YOUR")<0)sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY)}catch(e){}}
+function mapJ(r){return{id:r.id,t:r.title,c:r.company,m:r.mode,w:r.scope,l:r.location||"",cat:r.category||"General",d:r.deadline,x:r.description||"",ae:r.apply_email,au:r.apply_url}}
+async function loadJobs(){if(!sb){JOBS=[];return}var r=await sb.from("jobs").select("*").eq("is_published",true).order("created_at",{ascending:false});JOBS=r.error?[]:r.data.map(mapJ)}
+function val(id){var el=document.getElementById(id);return el?el.value.trim():""}
+function opts(a,v){return a.map(function(o){return'<option'+(o===v?' selected':'')+'>'+o+'</option>'}).join("")}
+async function renderAdmin(){
+  if(!sb){app.innerHTML='<div class="wrap"><div class="card">Supabase is not set up yet. Add your Project URL and key at the top of the script.</div></div>';return}
+  var s=await sb.auth.getSession();
+  if(!s.data.session){
+    app.innerHTML='<div class="wrap"><h2>Admin login</h2><div class="card" style="max-width:420px"><form id="lf"><input id="le" type="email" placeholder="Email" required><input id="lp" type="password" placeholder="Password" required><button class="btn g" type="submit">Log in</button></form><p class="note" id="ln" role="status"></p></div></div>';
+    document.getElementById("lf").onsubmit=async function(e){e.preventDefault();var r=await sb.auth.signInWithPassword({email:val("le"),password:document.getElementById("lp").value});if(r.error)document.getElementById("ln").textContent="Login failed: "+r.error.message;else renderAdmin()};
+    return}
+  var a=await sb.from("jobs").select("*").order("created_at",{ascending:false});
+  var m=await sb.from("messages").select("*").order("created_at",{ascending:false});
+  var rows=a.data||[],e=(editId&&rows.filter(function(r){return r.id===editId})[0])||{};
+  var h='<div class="wrap"><div class="arow"><h2>Admin</h2><button class="lnk" id="lo">Log out</button></div>'+
+  '<div class="card"><h3>'+(e.id?"EDIT JOB":"POST A JOB")+'</h3><form id="jf">'+
+  '<input id="f_t" placeholder="Job title" required value="'+esc(e.title||"")+'">'+
+  '<input id="f_c" placeholder="Company" required value="'+esc(e.company||"")+'">'+
+  '<div class="two"><select id="f_m" aria-label="Work mode">'+opts(["Remote","Onsite","Hybrid"],e.mode)+'</select>'+
+  '<select id="f_s" aria-label="Scope"><option value="Kenya"'+(e.scope!=="Intl"?" selected":"")+'>In Kenya</option><option value="Intl"'+(e.scope==="Intl"?" selected":"")+'>International (remote only)</option></select></div>'+
+  '<input id="f_l" placeholder="Location (e.g. Nairobi, or Worldwide)" value="'+esc(e.location||"")+'">'+
+  '<input id="f_g" placeholder="Category (e.g. Finance, Technology)" value="'+esc(e.category||"")+'">'+
+  '<label>Deadline <input id="f_d" type="date" value="'+esc(e.deadline||"")+'"></label>'+
+  '<textarea id="f_x" rows="5" placeholder="Job description and requirements">'+esc(e.description||"")+'</textarea>'+
+  '<input id="f_e" type="email" placeholder="Apply by email (optional)" value="'+esc(e.apply_email||"")+'">'+
+  '<input id="f_u" placeholder="Apply link https://... (optional)" value="'+esc(e.apply_url||"")+'">'+
+  '<label><input id="f_p" type="checkbox" style="width:auto"'+(e.is_published===false?"":" checked")+'> Published (visible on the site)</label>'+
+  '<div><button class="btn g" type="submit">'+(e.id?"Save changes":"Post job")+'</button> '+(e.id?'<button class="lnk" type="button" id="fc">Cancel</button>':'')+'</div></form><p class="note" id="fn" role="status"></p></div>'+
+  '<h2>Jobs ('+rows.length+')</h2><div class="card">'+(rows.map(function(r){return'<div class="arow"><div><b>'+esc(r.title)+'</b> <small>'+esc(r.company)+' · '+r.mode+' · '+(r.scope==="Intl"?"International":"Kenya")+(r.is_published?"":" · HIDDEN")+'</small></div><div><button class="lnk" data-ed="'+r.id+'">Edit</button> <button class="lnk" data-tg="'+r.id+'">'+(r.is_published?"Hide":"Publish")+'</button> <button class="lnk" data-dl="'+r.id+'">Delete</button></div></div>'}).join("")||"<p>No jobs yet.</p>")+'</div>'+
+  '<h2>Messages ('+(m.data||[]).length+')</h2><div class="card">'+((m.data||[]).map(function(r){return'<div class="arow"><div><b>'+esc(r.name)+'</b> <small>'+esc(r.email)+' · '+esc(r.subject||"")+' · '+new Date(r.created_at).toLocaleDateString("en-GB")+'</small><br>'+esc(r.message)+'</div><button class="lnk" data-dm="'+r.id+'">Delete</button></div>'}).join("")||"<p>No messages yet.</p>")+'</div></div>';
+  app.innerHTML=h;
+  var note=document.getElementById("fn");
+  document.getElementById("lo").onclick=async function(){await sb.auth.signOut();renderAdmin()};
+  var fc=document.getElementById("fc");if(fc)fc.onclick=function(){editId=null;renderAdmin()};
+  document.getElementById("jf").onsubmit=async function(ev){ev.preventDefault();
+    var row={title:val("f_t"),company:val("f_c"),mode:val("f_m"),scope:val("f_s"),location:val("f_l"),category:val("f_g"),deadline:val("f_d")||null,description:val("f_x"),apply_email:val("f_e")||null,apply_url:val("f_u")||null,is_published:document.getElementById("f_p").checked};
+    if(row.scope==="Intl"&&row.mode!=="Remote"){note.textContent="International jobs must be Remote.";return}
+    var r=editId?await sb.from("jobs").update(row).eq("id",editId):await sb.from("jobs").insert(row);
+    if(r.error){note.textContent="Error: "+r.error.message;return}
+    editId=null;await loadJobs();renderAdmin()};
+  app.querySelectorAll("[data-ed]").forEach(function(b){b.onclick=function(){editId=b.dataset.ed;renderAdmin();window.scrollTo(0,0)}});
+  app.querySelectorAll("[data-tg]").forEach(function(b){b.onclick=async function(){var r=rows.filter(function(x){return x.id===b.dataset.tg})[0];await sb.from("jobs").update({is_published:!r.is_published}).eq("id",r.id);await loadJobs();renderAdmin()}});
+  app.querySelectorAll("[data-dl]").forEach(function(b){b.onclick=async function(){if(confirm("Delete this job permanently?")){await sb.from("jobs").delete().eq("id",b.dataset.dl);await loadJobs();renderAdmin()}}});
+  app.querySelectorAll("[data-dm]").forEach(function(b){b.onclick=async function(){if(confirm("Delete this message?")){await sb.from("messages").delete().eq("id",b.dataset.dm);renderAdmin()}}});
+}
 document.addEventListener("click",function(e){
   var t=e.target;
   if(t.dataset&&t.dataset.t!==undefined){var a=document.getElementById("j"+t.dataset.t);a.classList.toggle("open");t.textContent=a.classList.contains("open")?"Hide details":"View details"}
@@ -184,7 +229,7 @@ document.addEventListener("input",function(e){
   if(e.target.id==="cat"){st.cat=e.target.value;results(p)}
 });
 window.addEventListener("hashchange",render);
-render();
+app.innerHTML='<div class="wrap"><p class="sub">Loading…</p></div>';initSb();loadJobs().then(render);
 </script>
 </body>
 </html>
